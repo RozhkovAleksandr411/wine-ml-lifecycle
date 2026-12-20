@@ -1,2 +1,2 @@
 * text=auto eol=lf
-wine.data -text
+wine.csv -text
