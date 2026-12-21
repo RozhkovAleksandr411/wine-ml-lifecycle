@@ -188,3 +188,70 @@ python -m pytest -v
 
 [Конфигурация CI](.github/workflows/ci.yml) |
 [Результаты проверки](artifacts/screenshots/github_actions.png)
+
+## Оркестрация в Apache Airflow
+
+[DAG wine_pipeline](dags/wine_pipeline.py) последовательно выполняет
+четыре задачи:
+
+`prepare → evaluate → validate → publish`
+
+Каждый запуск сохраняет результаты в отдельном каталоге
+`artifacts/runs/<run_id>` внутри Docker.
+
+### Запуск Airflow
+
+Из корня репозитория в PowerShell:
+
+```powershell
+docker build -f Dockerfile.airflow -t wine-airflow:1.0 .
+
+docker run -d `
+  --name wine-airflow `
+  -p 127.0.0.1:8080:8080 `
+  -e AIRFLOW__CORE__LOAD_EXAMPLES=False `
+  -v "${PWD}/dags:/opt/airflow/dags:ro" `
+  -v "${PWD}/src:/opt/airflow/project/src:ro" `
+  -v "${PWD}/data:/opt/airflow/project/data:ro" `
+  -v "${PWD}/eval:/opt/airflow/project/eval:ro" `
+  -v "${PWD}/.git:/opt/airflow/project/.git:ro" `
+  -v wine-airflow-project:/opt/airflow/project `
+  wine-airflow:1.0 standalone
+```
+
+Настройка прав на запись результатов и чтение версии Git:
+
+```powershell
+docker exec -u root wine-airflow chown airflow:root /opt/airflow/project
+docker exec wine-airflow git config --global --add safe.directory /opt/airflow/project
+```
+
+Интерфейс: http://localhost:8080
+
+Логин `admin`. Получение пароля после запуска:
+
+```powershell
+docker exec wine-airflow cat /opt/airflow/simple_auth_manager_passwords.json.generated
+```
+
+### Проверка DAG
+
+В интерфейсе Airflow включить `wine_pipeline` и запустить вручную.
+Параметр `candidate` определяет модель для сравнения с baseline.
+
+| ID запуска | Параметр | Результат |
+|---|---|---|
+| wine_run_001 | candidate | Успешная публикация |
+| wine_run_002 | candidate_bug | Блокировка публикации |
+| wine_run_003 | candidate | Успешный повтор |
+
+Во втором запуске модель получила 10 правильных прогнозов
+из 18 при минимальном пороге 15. Задача validate завершилась
+ошибкой, publish получила статус upstream_failed.
+
+При повторном запуске метрики и прогнозы совпали с первым
+запуском. Предыдущие результаты сохранились.
+
+[Успешный запуск](artifacts/screenshots/airflow_success.png) |
+[Блокировка](artifacts/screenshots/airflow_failed.png) |
+[История запусков](artifacts/screenshots/airflow_runs.png)

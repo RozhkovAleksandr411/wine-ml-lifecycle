@@ -1,0 +1,7 @@
+FROM apache/airflow:3.4.1-python3.12
+
+COPY requirements.txt /tmp/requirements.txt
+
+RUN python -m venv /opt/airflow/wine-env && \
+    /opt/airflow/wine-env/bin/python -m pip install --no-cache-dir \
+    -r /tmp/requirements.txt
