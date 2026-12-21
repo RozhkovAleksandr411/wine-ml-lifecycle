@@ -1,0 +1,5 @@
+{"request_id": "9d984406fae4497994211db1a8e9845c", "method": "GET", "endpoint": "/health", "status": 200, "model_version": 2, "duration_ms": 3.618}
+{"request_id": "1577676a4f6f479195d1a48bba36db83", "method": "GET", "endpoint": "/version", "status": 200, "model_version": 2, "duration_ms": 1.179}
+{"request_id": "d4c37a3ec5d849f2ad2128bbafa69793", "method": "POST", "endpoint": "/predict", "status": 200, "model_version": 2, "duration_ms": 51.381, "prediction": 1, "inference_ms": 45.019}
+{"request_id": "769f9e09d6684453b0c7bb6596b30007", "method": "POST", "endpoint": "/predict", "status": 422, "model_version": 2, "duration_ms": 1.33}
+{"request_id": "7da546b7f89a4d00845cd287d6d6173e", "method": "POST", "endpoint": "/predict", "status": 422, "model_version": 2, "duration_ms": 0.74}

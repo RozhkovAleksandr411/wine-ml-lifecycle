@@ -150,3 +150,32 @@ Candidate с Accuracy 100% на контрольной выборке.
 
 - `model.skops` - обученная модель с предобработкой признаков.
 - `selection.json` - выбранная версия модели, Run ID и Model URI.
+
+## API-сервис
+
+Сервис реализован на FastAPI. Модель загружается при запуске.
+
+- `GET /health` - проверка доступности.
+- `GET /version` - версия модели и Run ID.
+- `POST /predict` - прогноз класса вина.
+
+Запуск в PowerShell:
+
+```powershell
+$env:MODEL_DIR="artifacts/runs/run_003"
+python -m uvicorn src.app:app --no-access-log
+```
+
+Документация: http://127.0.0.1:8000/docs
+
+Некорректные запросы отклоняются с кодом 422 до вызова модели.
+
+[Примеры логов запросов](artifacts/reports/api_requests.jsonl)
+
+## Тестирование
+
+```powershell
+python -m pytest -v
+```
+
+Тесты проверяют работу API, обработку ошибок и Quality Gate.
