@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 from pydantic import ValidationError
 
-from src.models import MODELS, create_pipeline
+from src.models import MODELS, create_pipeline, create_buggy_preprocessor
 from src.prepare import PROJECT_ROOT, DATA_PATH, EVAL_PATH, check_hash, load_data, load_eval
 from src.schemas import WineRequest
 
@@ -73,7 +73,7 @@ def get_tags(variant, prepared):
         "data_version": prepared["data_hash"],
         "eval_version": "v1",
         "eval_hash": prepared["eval_hash"],
-        "preprocessing_version": "v1",
+        "preprocessing_version": MODELS[variant].get("preprocessing_version", "v1"),
         "python_version": platform.python_version(),
         "numpy_version": np.__version__,
         "pandas_version": pd.__version__,
@@ -122,7 +122,7 @@ def restore_data(prepared):
 
     return X_train, y_train, y_eval
 
-def train_and_evaluate(model, X_train, y_train, X_eval, y_eval):
+def train_and_evaluate(model, X_train, y_train, X_eval, y_eval, variant):
     cv = StratifiedKFold(
         n_splits=CV_SPLITS,
         shuffle=True,
@@ -134,6 +134,12 @@ def train_and_evaluate(model, X_train, y_train, X_eval, y_eval):
     model.fit(X_train, y_train)
 
     y_pred_train = model.predict(X_train)
+
+    if variant == "candidate_bug":
+        model.set_params(
+            preprocessor=create_buggy_preprocessor(X_train)
+        )
+
     y_pred_eval = model.predict(X_eval)
 
     metrics = {
@@ -202,7 +208,7 @@ def run_experiment(variant, prepared, X_train, y_train,
         mlflow.set_tags(tags)
 
         metrics, cm, y_pred_eval, y_pred_cv = train_and_evaluate(
-            model, X_train, y_train, X_eval, y_eval
+            model, X_train, y_train, X_eval, y_eval, variant
         )
 
         mlflow.log_metrics(metrics)
@@ -219,6 +225,7 @@ def run_experiment(variant, prepared, X_train, y_train,
 
         result = {
             "variant": variant,
+            "preprocessing_version": tags["preprocessing_version"],
             "run_id": run.info.run_id,
             "model_uri": model_info.model_uri,
             "git_commit": tags["git_commit"],

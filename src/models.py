@@ -36,6 +36,11 @@ MODELS = {
     }
 }
 
+MODELS["candidate_bug"] = {
+    **MODELS["candidate"],
+    "preprocessing_version": "v2_bug"
+}
+
 
 def create_pipeline(variant):
     config = MODELS[variant]
@@ -54,3 +59,26 @@ def create_pipeline(variant):
     ])
 
     return model
+
+
+def create_buggy_preprocessor(X_train):
+    feature_order = ALL_FEATURES.copy()
+
+    i = feature_order.index("alcohol")
+    j = feature_order.index("malic_acid")
+
+    feature_order[i], feature_order[j] = feature_order[j], feature_order[i]
+
+    selector = ColumnTransformer([
+        ("features", "passthrough", feature_order)
+    ])
+
+    selector.fit(X_train)
+
+    scaler = StandardScaler()
+    scaler.fit(X_train[ALL_FEATURES].to_numpy())
+
+    return Pipeline([
+        ("selector", selector),
+        ("scaler", scaler)
+    ])

@@ -106,3 +106,9 @@ Candidate показала лучшие результаты на контрол
 - [Запуски в MLflow](artifacts/screenshots/mlflow_runs.png)
 - [Сравнение в MLflow](artifacts/screenshots/mlflow_comparison.png)
 - [Ноутбук с обучением и разбором ошибок](notebooks/02_model_comparison.ipynb)
+
+При повторном обучении через командную строку метрики
+и прогнозы обеих моделей полностью совпали с результатами
+в ноутбуке.
+
+- [Воспроизводимость экспериментов](artifacts/screenshots/mlflow_reproducibility.png)
