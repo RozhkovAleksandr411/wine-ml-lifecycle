@@ -1,0 +1,36 @@
+name: ML Pipeline CI
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -v
+
+      - name: Prepare data
+        run: python -m src.prepare --run-dir artifacts/runs/ci
+
+      - name: Evaluate candidate
+        run: python -m src.evaluate --run-dir artifacts/runs/ci --variant candidate
+
+      - name: Quality Gate
+        run: python -m src.validate --run-dir artifacts/runs/ci --variant candidate
