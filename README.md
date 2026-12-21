@@ -450,7 +450,7 @@ $logs | Format-Table endpoint, status, duration_ms, inference_ms
 $logs | Measure-Object duration_ms -Average
 ```
 
-Статистика запущенного контейнера Candidate:
+Статистика контейнера Candidate (выполнить до отката на Baseline):
 
 ```powershell
 docker stats --no-stream wine-api-v2
@@ -460,8 +460,8 @@ docker stats --no-stream wine-api-v2
 
 ### Контроль качества после выпуска
 
-Фактический класс вина после получения результатов лабораторного
-анализа связывается с прогнозом по `request_id`.
+Фактический класс вина планируется получать из независимой
+экспертной разметки и связывать с прогнозом по `request_id`.
 
 Для последних 18 размеченных запросов используется тот же порог,
 что и в Quality Gate. Если правильных прогнозов меньше 15,
