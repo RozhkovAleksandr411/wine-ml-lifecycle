@@ -112,3 +112,23 @@ Candidate показала лучшие результаты на контрол
 в ноутбуке.
 
 - [Воспроизводимость экспериментов](artifacts/screenshots/mlflow_reproducibility.png)
+
+## Демонстрация блокировки выпуска
+
+Для проверки Quality Gate смоделирована ошибка предобработки -
+перестановка значений признаков alcohol и malic_acid
+после обучения модели.
+
+| Версия | Предобработка | Accuracy | Quality Gate |
+| --- | --- | --- | --- |
+| Baseline | v1 | 94.44% | PASS |
+| Candidate | v1 | 100% | PASS |
+| Candidate Bug | v2_bug | 55.56% | FAIL |
+
+Из-за ошибки предобработки Accuracy снизилась со 100% до 55,56%.
+Модель правильно классифицировала 10 из 18 образцов.
+Quality Gate заблокировал выпуск, так как минимальный порог
+составляет 15 из 18 правильных прогнозов (83,33%).
+
+- [Сравнение результатов в MLflow](artifacts/screenshots/mlflow_regression.png)
+- [Блокировка выпуска модели](artifacts/screenshots/quality_gate_fail.png)
