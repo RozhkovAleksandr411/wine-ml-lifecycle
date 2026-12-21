@@ -24,19 +24,20 @@ def load_reports(run_dir, variant):
 
 
 def verify_reports(reports, prepared, eval_cases):
-    first, second = reports[0][0], reports[1][0]
+    if len(reports) == 2:
+        first, second = reports[0][0], reports[1][0]
 
-    if first["git_commit"] != second["git_commit"]:
-        raise ValueError("Training code version mismatch")
+        if first["git_commit"] != second["git_commit"]:
+            raise ValueError("Training code version mismatch")
 
-    if first["data_hash"] != second["data_hash"]:
-        raise ValueError("Dataset mismatch")
+        if first["data_hash"] != second["data_hash"]:
+            raise ValueError("Dataset mismatch")
 
-    if first["eval_hash"] != second["eval_hash"]:
-        raise ValueError("Evaluation dataset mismatch")
+        if first["eval_hash"] != second["eval_hash"]:
+            raise ValueError("Evaluation dataset mismatch")
 
-    if first["eval_ids"] != second["eval_ids"]:
-        raise ValueError("Evaluation IDs mismatch")
+        if first["eval_ids"] != second["eval_ids"]:
+            raise ValueError("Evaluation IDs mismatch")
 
     for result, decision in reports:
         actual_decision = quality_gate(prepared, result, eval_cases)
@@ -116,18 +117,24 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
 
     parser.add_argument("--run-dir", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path)
 
     parser.add_argument(
         "--variants",
-        nargs=2,
+        nargs="+",
         choices=list(MODELS),
         required=True
     )
 
     args = parser.parse_args()
 
-    if args.variants[0] == args.variants[1]:
-        parser.error("Two different model variants are required")
+    if len(args.variants) > 2:
+        parser.error("At most two model variants are allowed")
+
+    if len(args.variants) != len(set(args.variants)):
+        parser.error("Model variants must be different")
+
+    output_dir = args.output_dir or args.run_dir
 
     reports = []
 
@@ -161,8 +168,10 @@ if __name__ == "__main__":
     print("Registered model:", version.name)
     print("Model version:", version.version)
 
-    download_model(args.run_dir, version)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    download_model(output_dir, version)
     print("Model downloaded")
 
-    save_selection(args.run_dir, reports, best_model, version)
+    save_selection(output_dir, reports, best_model, version)
     print("Selection saved")

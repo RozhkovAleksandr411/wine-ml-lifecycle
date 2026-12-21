@@ -255,3 +255,85 @@ docker exec wine-airflow cat /opt/airflow/simple_auth_manager_passwords.json.gen
 [Успешный запуск](artifacts/screenshots/airflow_success.png) |
 [Блокировка](artifacts/screenshots/airflow_failed.png) |
 [История запусков](artifacts/screenshots/airflow_runs.png)
+
+## Docker, выпуск и откат
+
+Для каждой версии сервиса собирается Docker-образ с обученной
+моделью и информацией о её происхождении.
+
+### Сборка образов
+
+После выполнения pipeline для `run_003` подготовить Baseline:
+
+```powershell
+python -m src.publish --run-dir artifacts/runs/run_003 --variants baseline --output-dir artifacts/runs/release_baseline
+```
+
+Собрать образы:
+
+```powershell
+docker build --build-arg MODEL_DIR=artifacts/runs/release_baseline -t wine-api:1.0 .
+docker build --build-arg MODEL_DIR=artifacts/runs/run_003 -t wine-api:2.0 .
+```
+
+### Запуск и переключение версий
+
+Перед запуском освободить порт 8000.
+
+Запуск Baseline:
+
+```powershell
+docker run -d --name wine-api -p 127.0.0.1:8000:8000 wine-api:1.0
+```
+
+Выпуск Candidate:
+
+```powershell
+docker stop wine-api
+docker run -d --name wine-api-v2 -p 127.0.0.1:8000:8000 wine-api:2.0
+```
+
+Откат на Baseline:
+
+```powershell
+docker stop wine-api-v2
+docker start wine-api
+```
+
+### Smoke-test
+
+После каждого переключения проверить `/health`, `/version`
+и `/predict` через [Swagger UI](http://127.0.0.1:8000/docs).
+
+Для проверки использован объект ID 131 с эталонным классом 3.
+
+```json
+{
+  "alcohol": 12.86,
+  "malic_acid": 1.35,
+  "ash": 2.32,
+  "alcalinity_of_ash": 18.0,
+  "magnesium": 122.0,
+  "total_phenols": 1.51,
+  "flavanoids": 1.25,
+  "nonflavanoid_phenols": 0.21,
+  "proanthocyanins": 0.94,
+  "color_intensity": 4.1,
+  "hue": 0.76,
+  "od280_od315_of_diluted_wines": 1.29,
+  "proline": 630.0
+}
+```
+
+| Показатель | До выпуска | После выпуска | После отката |
+|---|---|---|---|
+| Docker-образ | wine-api:1.0 | wine-api:2.0 | wine-api:1.0 |
+| Модель | Baseline | Candidate | Baseline |
+| Прогноз | 2 | 3 | 2 |
+| HTTP-статус | 200 | 200 | 200 |
+
+Candidate правильно классифицировала контрольный объект.
+После отката восстановились предыдущая модель и её прогноз.
+
+[Ответ Baseline](artifacts/screenshots/docker_baseline.png) |
+[Ответ Candidate](artifacts/screenshots/docker_candidate.png)

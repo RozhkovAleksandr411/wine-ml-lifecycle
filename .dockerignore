@@ -6,5 +6,9 @@
 mlflow.db*
 mlartifacts
 mlruns
-artifacts
 notebooks
+artifacts/*
+!artifacts/runs
+artifacts/runs/*/*
+!artifacts/runs/*/model.skops
+!artifacts/runs/*/selection.json
