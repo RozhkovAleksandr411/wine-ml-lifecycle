@@ -179,3 +179,12 @@ python -m pytest -v
 ```
 
 Тесты проверяют работу API, обработку ошибок и Quality Gate.
+
+## Непрерывная интеграция (CI)
+
+При отправке изменений в ветку `main` GitHub Actions запускает
+автотесты, подготовку данных, обучение и оценку Candidate.
+Если Quality Gate не пройден, проверка завершается ошибкой.
+
+[Конфигурация CI](.github/workflows/ci.yml) |
+[Результаты проверки](artifacts/screenshots/github_actions.png)
